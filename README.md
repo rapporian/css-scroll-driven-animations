@@ -1,49 +1,53 @@
-# Scroll-Driven Animation Issues on iOS (Dioxus)
+# CSS Scroll-Driven Animations Not Working on iOS (Dioxus)
 
-Minimal reproduction demonstrating two scroll-driven animation issues on iOS.
+CSS scroll-driven animations using `scroll-timeline` don't work on iOS. No workarounds due to the Rust scroll freeze bug.
 
-https://github.com/user-attachments/assets/css-scroll-driven-animations.mp4
+https://github.com/user-attachments/assets/dcffbc67-471c-480a-b4ca-4cbf786a1338
 
 ## The Problem
-
-Neither approach for scroll-driven animations works correctly on iOS:
 
 | Mode | Web | iOS |
 |------|-----|-----|
 | **Pure CSS** (`scroll-timeline`) | Works | Not working |
-| **Rust Animated** (`onscroll` handler) | Works | Freezes during scroll (Tao bug) |
+| **Rust Animated** (`onscroll` handler) | Works | Freezes during scroll |
 
-### Pure CSS Mode
-
-Uses CSS `scroll-timeline` to animate a progress bar and square based on scroll position. This is the modern, declarative approach but relies on browser support that isn't available in iOS WKWebView.
-
-### Rust Animated Mode
-
-Computes animation values in Rust via an `onscroll` handler. This should work as a fallback, but on iOS the Rust code freezes while scrolling is in progress due to a Tao bug. Animations only update after the scroll gesture ends, resulting in choppy, non-real-time animation.
-
-## Expected Behavior
-
-The progress bar and animated square should smoothly track scroll position in real-time as the user scrolls.
-
-## Actual Behavior on iOS
-
-- **Pure CSS**: No animation (scroll-timeline not supported)
-- **Rust Animated**: Animation jumps to final position only after scroll ends
-
-## Running the Demo
+## Reproduction
 
 ```bash
-# Web (works correctly)
-dx serve --platform web
-
-# iOS (demonstrates the issues)
+git clone https://github.com/rapporian/css-scroll-driven-animations
+cd css-scroll-driven-animations
 dx serve --platform ios
 ```
 
-Click the toggle at the top of the screen to switch between Pure CSS and Rust Animated modes.
+The demo uses CSS like:
+
+```css
+.snap-container {
+    scroll-timeline-name: --snap-scroll;
+    scroll-timeline-axis: y;
+}
+
+.progress-bar-css {
+    animation: progressGrow linear;
+    animation-timeline: --snap-scroll;
+}
+
+@keyframes progressGrow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+```
+
+## Expected Behavior
+
+The progress bar and animated square should smoothly track scroll position using pure CSS, just as they do on web.
+
+## Actual Behavior
+
+On iOS, the CSS scroll-driven animations don't run at all. The elements remain static.
 
 ## Environment
 
 - Dioxus 0.7.2
-- Web
-- iOS
+- Platform: iOS (WKWebView)
+- Works correctly on: Web (Chrome, Safari, Firefox)
